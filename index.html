@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="StockKeeper is a browser-based shop inventory manager for tracking items, stock-in and stock-out movements, low-stock alerts, purchase orders, and movement history.">
+  <title>StockKeeper — Shop Inventory Manager</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+
+  <script src="js/data.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/utils.js" defer></script>
+  <script src="js/items.js" defer></script>
+  <script src="js/stock.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body id="top">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="StockKeeper Home">
+          <img src="assets/images/logo.svg" alt="StockKeeper box logo" class="brand-logo" width="40" height="40">
+          <span class="brand-text">
+            <span class="brand-title">StockKeeper</span>
+            <span class="brand-subtitle">Shop Inventory Manager</span>
+          </span>
+        </a>
+
+        <button type="button" id="theme-toggle" class="btn btn-outline theme-toggle" aria-pressed="false">
+          Dark mode
+        </button>
+
+        <nav class="site-nav" aria-label="Primary navigation">
+          <ul class="nav-list">
+            <li><a href="#items" class="nav-link">Items</a></li>
+            <li><a href="#stock" class="nav-link">Stock</a></li>
+            <li><a href="#reorder" class="nav-link">Reorder</a></li>
+            <li><a href="#history" class="nav-link">History</a></li>
+            <li><a href="#help" class="nav-link">Help</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="site-main">
+      <!-- Intro Banner -->
+      <section class="intro-band" aria-labelledby="page-heading">
+        <div class="container intro-inner">
+          <div>
+            <h1 id="page-heading" class="page-title">Inventory Management</h1>
+            <p class="page-lead">Maintain your item master, record stock-in and stock-out entries, monitor low-stock alerts, and prepare supplier purchase orders.</p>
+          </div>
+          <a href="#stock" class="btn btn-secondary">Record Stock Movement</a>
+        </div>
+      </section>
+
+      <!-- Section 1: Item Master -->
+      <section id="items" class="page-section" aria-labelledby="items-heading">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="items-heading" class="section-title">Item Master</h2>
+              <p class="section-desc">Search, filter, sort, add, edit, or deactivate shop inventory items.</p>
+            </div>
+            <div class="section-actions">
+              <button type="button" id="add-item-btn" class="btn btn-primary">+ Add Item</button>
+            </div>
+          </div>
+
+          <div class="filter-bar card" role="search" aria-label="Filter inventory items">
+            <div class="filter-group filter-search">
+              <label for="item-search">Search SKU or Name</label>
+              <input type="search" id="item-search" placeholder="e.g. STN-0001 or Notebook" autocomplete="off">
+            </div>
+
+            <div class="filter-group">
+              <label for="item-category-filter">Category</label>
+              <select id="item-category-filter">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="item-supplier-filter">Supplier</label>
+              <select id="item-supplier-filter">
+                <option value="">All Suppliers</option>
+              </select>
+            </div>
+
+            <div class="filter-checks">
+              <label class="checkbox-label" for="low-stock-only">
+                <input type="checkbox" id="low-stock-only">
+                <span>Low stock only</span>
+              </label>
+
+              <label class="checkbox-label" for="show-inactive">
+                <input type="checkbox" id="show-inactive">
+                <span>Show inactive</span>
+              </label>
+            </div>
+
+            <button type="button" id="clear-item-filters" class="btn btn-ghost">Clear filters</button>
+          </div>
+
+          <!-- Loading State -->
+          <div id="items-loading" class="state-box" role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <p>Loading inventory items from server...</p>
+          </div>
+
+          <!-- Error State -->
+          <div id="items-error" class="state-box state-error is-hidden" role="alert">
+            <p id="items-error-message">Could not load inventory items. Please try again.</p>
+            <button type="button" id="retry-load-btn" class="btn btn-primary">Retry</button>
+          </div>
+
+          <!-- Empty State -->
+          <div id="items-empty" class="state-box is-hidden" role="status">
+            <p>No inventory items match your current search or filters.</p>
+            <button type="button" id="empty-clear-filters-btn" class="btn btn-outline">Clear filters</button>
+          </div>
+
+          <!-- Items Table -->
+          <div id="items-table-wrapper" class="table-card is-hidden">
+            <div class="table-meta">
+              <p id="items-count" class="muted-text">Showing 0 items</p>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table" id="items-table">
+                <thead>
+                  <tr>
+                    <th scope="col">SKU</th>
+                    <th scope="col">
+                      <button type="button" class="sort-btn" data-sort="name" aria-label="Sort by name">
+                        Name <span class="sort-indicator" aria-hidden="true">↕</span>
+                      </button>
+                    </th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Unit</th>
+                    <th scope="col" class="num-col">Cost (Rs.)</th>
+                    <th scope="col" class="num-col">Price (Rs.)</th>
+                    <th scope="col" class="num-col">
+                      <button type="button" class="sort-btn" data-sort="margin" aria-label="Sort by margin">
+                        Margin <span class="sort-indicator" aria-hidden="true">↕</span>
+                      </button>
+                    </th>
+                    <th scope="col" class="num-col">
+                      <button type="button" class="sort-btn" data-sort="qty" aria-label="Sort by quantity">
+                        Qty <span class="sort-indicator" aria-hidden="true">↕</span>
+                      </button>
+                    </th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="actions-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="items-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Stock In / Stock Out -->
+      <section id="stock" class="page-section section-alt" aria-labelledby="stock-heading">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="stock-heading" class="section-title">Stock Movements</h2>
+              <p class="section-desc">Record incoming supplier purchases and outgoing sales, damages, or supplier returns.</p>
+            </div>
+          </div>
+
+          <div class="stock-grid">
+            <!-- Stock In Form -->
+            <article class="card form-card" aria-labelledby="stock-in-heading">
+              <div class="card-header">
+                <h3 id="stock-in-heading" class="card-title">Stock In (Purchase)</h3>
+                <span class="badge badge-in">Incoming</span>
+              </div>
+
+              <form id="stock-in-form" novalidate>
+                <div class="form-field">
+                  <label for="stock-in-search">Filter item list</label>
+                  <input type="search" id="stock-in-search" placeholder="Type SKU or item name..." autocomplete="off">
+                </div>
+
+                <div class="form-field">
+                  <label for="stock-in-item">Item <span class="req">*</span></label>
+                  <select id="stock-in-item" name="itemSku" required>
+                    <option value="">Select an item</option>
+                  </select>
+                  <p class="field-error" id="stock-in-item-error"></p>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="stock-in-supplier">Supplier <span class="req">*</span></label>
+                    <select id="stock-in-supplier" name="supplierId" required>
+                      <option value="">Select supplier</option>
+                    </select>
+                    <p class="field-error" id="stock-in-supplier-error"></p>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="stock-in-date">Date <span class="req">*</span></label>
+                    <input type="date" id="stock-in-date" name="date" required>
+                    <p class="field-error" id="stock-in-date-error"></p>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="stock-in-qty">Quantity (1–10,000) <span class="req">*</span></label>
+                    <input type="number" id="stock-in-qty" name="qty" min="1" max="10000" step="1" placeholder="e.g. 50" required>
+                    <p class="field-error" id="stock-in-qty-error"></p>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="stock-in-cost">Unit Cost (Rs.) <span class="req">*</span></label>
+                    <input type="number" id="stock-in-cost" name="unitCost" min="0.01" step="0.01" placeholder="e.g. 38.00" required>
+                    <p class="field-error" id="stock-in-cost-error"></p>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="stock-in-invoice">Invoice No. (3–20 chars) <span class="req">*</span></label>
+                  <input type="text" id="stock-in-invoice" name="reference" minlength="3" maxlength="20" placeholder="e.g. INV-8812" required>
+                  <p class="field-error" id="stock-in-invoice-error"></p>
+                </div>
+
+                <button type="submit" id="stock-in-submit" class="btn btn-primary btn-block">Record Stock In</button>
+              </form>
+            </article>
+
+            <!-- Stock Out Form -->
+            <article class="card form-card" aria-labelledby="stock-out-heading">
+              <div class="card-header">
+                <h3 id="stock-out-heading" class="card-title">Stock Out (Issue)</h3>
+                <span class="badge badge-out">Outgoing</span>
+              </div>
+
+              <form id="stock-out-form" novalidate>
+                <div class="form-field">
+                  <label for="stock-out-search">Filter item list</label>
+                  <input type="search" id="stock-out-search" placeholder="Type SKU or item name..." autocomplete="off">
+                </div>
+
+                <div class="form-field">
+                  <label for="stock-out-item">Item <span class="req">*</span></label>
+                  <select id="stock-out-item" name="itemSku" required>
+                    <option value="">Select an item</option>
+                  </select>
+                  <p class="field-hint" id="stock-out-available-hint">Select an item to view available stock.</p>
+                  <p class="field-error" id="stock-out-item-error"></p>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="stock-out-qty">Quantity (1–10,000) <span class="req">*</span></label>
+                    <input type="number" id="stock-out-qty" name="qty" min="1" max="10000" step="1" placeholder="e.g. 10" required>
+                    <p class="field-error" id="stock-out-qty-error"></p>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="stock-out-date">Date <span class="req">*</span></label>
+                    <input type="date" id="stock-out-date" name="date" required>
+                    <p class="field-error" id="stock-out-date-error"></p>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="stock-out-reason">Reason <span class="req">*</span></label>
+                  <select id="stock-out-reason" name="reason" required>
+                    <option value="">Select reason</option>
+                    <option value="Sale">Sale</option>
+                    <option value="Damage">Damage</option>
+                    <option value="Return to supplier">Return to supplier</option>
+                  </select>
+                  <p class="field-error" id="stock-out-reason-error"></p>
+                </div>
+
+                <div class="form-field">
+                  <label for="stock-out-reference">Reference / Note</label>
+                  <input type="text" id="stock-out-reference" name="reference" maxlength="40" placeholder="e.g. BILL-1042 or Damaged box">
+                  <p class="field-error" id="stock-out-reference-error"></p>
+                </div>
+
+                <button type="submit" id="stock-out-submit" class="btn btn-secondary btn-block">Record Stock Out</button>
+              </form>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Low Stock & Purchase Orders -->
+      <section id="reorder" class="page-section" aria-labelledby="reorder-heading">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="reorder-heading" class="section-title">Low Stock &amp; Purchase Orders</h2>
+              <p class="section-desc">Active items at or below reorder level. Suggested PO quantity = (Reorder Level × 2) − Current Quantity.</p>
+            </div>
+            <div class="section-actions">
+              <button type="button" id="generate-po-btn" class="btn btn-primary">Generate PO</button>
+            </div>
+          </div>
+
+          <div id="low-stock-empty" class="state-box is-hidden" role="status">
+            <p>All active items are sufficiently stocked above their reorder levels.</p>
+          </div>
+
+          <div id="low-stock-grid" class="card-grid" aria-live="polite"></div>
+
+          <div id="po-section" class="po-container is-hidden" aria-labelledby="po-heading">
+            <div class="section-header po-header">
+              <div>
+                <h3 id="po-heading" class="subsection-title">Generated Purchase Orders</h3>
+                <p class="section-desc">Grouped by supplier for easy ordering and printing.</p>
+              </div>
+            </div>
+            <div id="po-list" class="po-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Movement History -->
+      <section id="history" class="page-section section-alt" aria-labelledby="history-heading">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="history-heading" class="section-title">Movement History</h2>
+              <p class="section-desc">Complete audit trail of stock-in and stock-out entries with resulting balances.</p>
+            </div>
+          </div>
+
+          <div class="filter-bar card" role="search" aria-label="Filter movement history">
+            <div class="filter-group filter-search">
+              <label for="history-search">Search SKU or Item</label>
+              <input type="search" id="history-search" placeholder="e.g. STN-0001 or Notebook" autocomplete="off">
+            </div>
+
+            <div class="filter-group">
+              <label for="history-type-filter">Type</label>
+              <select id="history-type-filter">
+                <option value="">All Types</option>
+                <option value="In">In</option>
+                <option value="Out">Out</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="history-from-date">From Date</label>
+              <input type="date" id="history-from-date">
+            </div>
+
+            <div class="filter-group">
+              <label for="history-to-date">To Date</label>
+              <input type="date" id="history-to-date">
+            </div>
+
+            <button type="button" id="clear-history-filters" class="btn btn-ghost">Clear filters</button>
+          </div>
+
+          <div id="history-empty" class="state-box is-hidden" role="status">
+            <p>No stock movements match the selected filters.</p>
+            <button type="button" id="empty-clear-history-btn" class="btn btn-outline">Clear filters</button>
+          </div>
+
+          <div id="history-table-wrapper" class="table-card">
+            <div class="table-meta">
+              <p id="history-count" class="muted-text">Showing 0 movements</p>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table" id="history-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">SKU</th>
+                    <th scope="col">Item</th>
+                    <th scope="col">Type</th>
+                    <th scope="col" class="num-col">Qty</th>
+                    <th scope="col">Reason / Supplier</th>
+                    <th scope="col">Reference</th>
+                    <th scope="col" class="num-col">Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5: Help & Reference -->
+      <section id="help" class="page-section" aria-labelledby="help-heading">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 id="help-heading" class="section-title">Help &amp; Inventory Terms</h2>
+              <p class="section-desc">Quick reference guide for common shop inventory concepts and workflow tips.</p>
+            </div>
+          </div>
+
+          <div class="help-grid">
+            <article class="table-card">
+              <div class="table-meta">
+                <h3 class="subsection-title">Key Inventory Terms</h3>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Term</th>
+                      <th scope="col">Meaning</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>SKU</strong></td>
+                      <td>Stock Keeping Unit — unique item code using 3 uppercase letters, a hyphen, and 4 digits (e.g., STN-0042).</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Cost Price</strong></td>
+                      <td>The price paid to the supplier for one unit of an item.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Selling Price</strong></td>
+                      <td>The retail price charged to a customer. Cannot be below the cost price.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Margin %</strong></td>
+                      <td>Calculated as ((Selling − Cost) / Selling) × 100.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Reorder Level</strong></td>
+                      <td>Minimum quantity threshold. Items at or below this quantity trigger a Low Stock alert.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Suggested PO Qty</strong></td>
+                      <td>Recommended order quantity calculated as (Reorder Level × 2) − Current Quantity.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Balance</strong></td>
+                      <td>The exact quantity on hand immediately after a stock-in or stock-out movement.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card video-card">
+              <h3 class="subsection-title">Quick Tutorial Video</h3>
+              <p class="muted-text">A short overview of retail inventory management basics and reorder planning.</p>
+              <div class="video-frame">
+                <iframe
+                  src="https://www.youtube.com/embed/5c8dY0G1sT8"
+                  title="Inventory Management Basics Tutorial Video"
+                  loading="lazy"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen>
+                </iframe>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p class="footer-copy">&copy; 2026 StockKeeper — Shop Inventory Manager (MP-51). Session data resets on page reload.</p>
+
+        <label class="checkbox-label error-switch" for="simulate-error-toggle">
+          <input type="checkbox" id="simulate-error-toggle">
+          <span>Simulate server error</span>
+        </label>
+
+        <a href="#top" class="back-to-top">Back to top &uarr;</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add / Edit Item Modal -->
+  <div id="item-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
+    <div class="modal-panel card">
+      <div class="modal-header">
+        <h2 id="item-modal-title" class="card-title">Add New Item</h2>
+        <button type="button" id="close-modal-btn" class="btn btn-ghost btn-icon" aria-label="Close item form">&times;</button>
+      </div>
+
+      <form id="item-form" novalidate>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="form-sku">SKU (e.g. STN-0042) <span class="req">*</span></label>
+            <input type="text" id="form-sku" name="sku" pattern="^[A-Z]{3}-[0-9]{4}$" placeholder="STN-0042" required>
+            <p class="field-error" id="form-sku-error"></p>
+          </div>
+
+          <div class="form-field">
+            <label for="form-category">Category <span class="req">*</span></label>
+            <select id="form-category" name="category" required>
+              <option value="">Select category</option>
+              <option value="Stationery">Stationery</option>
+              <option value="Hardware">Hardware</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Plumbing">Plumbing</option>
+              <option value="Paints & Adhesives">Paints &amp; Adhesives</option>
+              <option value="Safety & Packaging">Safety &amp; Packaging</option>
+            </select>
+            <p class="field-error" id="form-category-error"></p>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="form-name">Item Name (3–60 chars) <span class="req">*</span></label>
+          <input type="text" id="form-name" name="name" minlength="3" maxlength="60" placeholder="e.g. A4 Ruled Notebook 200 pg" required>
+          <p class="field-error" id="form-name-error"></p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="form-unit">Unit <span class="req">*</span></label>
+            <select id="form-unit" name="unit" required>
+              <option value="pcs">pcs</option>
+              <option value="box">box</option>
+              <option value="kg">kg</option>
+              <option value="m">m</option>
+            </select>
+            <p class="field-error" id="form-unit-error"></p>
+          </div>
+
+          <div class="form-field">
+            <label for="form-supplier">Supplier <span class="req">*</span></label>
+            <select id="form-supplier" name="supplierId" required>
+              <option value="">Select supplier</option>
+            </select>
+            <p class="field-error" id="form-supplier-error"></p>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="form-cost">Cost Price (Rs.) <span class="req">*</span></label>
+            <input type="number" id="form-cost" name="cost" min="0.01" step="0.01" placeholder="38.00" required>
+            <p class="field-error" id="form-cost-error"></p>
+          </div>
+
+          <div class="form-field">
+            <label for="form-price">Selling Price (Rs.) <span class="req">*</span></label>
+            <input type="number" id="form-price" name="price" min="0.01" step="0.01" placeholder="55.00" required>
+            <p class="field-error" id="form-price-error"></p>
+          </div>
+        </div>
+
+        <div id="margin-preview" class="margin-preview" aria-live="polite">
+          <span>Estimated Margin: <strong id="margin-preview-value">—</strong></span>
+          <span id="margin-preview-warning" class="margin-warning is-hidden">Selling price cannot be below cost price.</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field" id="opening-qty-group">
+            <label for="form-qty">Opening Quantity <span class="req">*</span></label>
+            <input type="number" id="form-qty" name="qty" min="0" max="10000" step="1" placeholder="0" required>
+            <p class="field-error" id="form-qty-error"></p>
+          </div>
+
+          <div class="form-field">
+            <label for="form-reorder">Reorder Level (0–1000) <span class="req">*</span></label>
+            <input type="number" id="form-reorder" name="reorderLevel" min="0" max="1000" step="1" placeholder="20" required>
+            <p class="field-error" id="form-reorder-error"></p>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancel-item-btn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" id="save-item-btn" class="btn btn-primary">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
