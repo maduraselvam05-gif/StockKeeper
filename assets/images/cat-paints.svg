@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Paint and adhesive supplies">
+  <rect width="320" height="180" fill="#fce7f3"/>
+  <rect x="112" y="56" width="96" height="90" rx="8" fill="#ffffff" stroke="#be185d" stroke-width="3"/>
+  <rect x="108" y="48" width="104" height="16" rx="4" fill="#f472b6" stroke="#be185d" stroke-width="3"/>
+  <path d="M126 64v22a10 10 0 0 0 20 0V74a8 8 0 0 1 16 0v28a10 10 0 0 0 20 0V64z" fill="#ec4899"/>
+  <rect x="128" y="114" width="64" height="18" rx="3" fill="#fbcfe8"/>
+</svg>

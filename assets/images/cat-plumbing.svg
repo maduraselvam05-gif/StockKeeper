@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Plumbing fittings and pipes">
+  <rect width="320" height="180" fill="#cffafe"/>
+  <path d="M84 62h88a24 24 0 0 1 24 24v46h-28V90H84z" fill="#0891b2" stroke="#155e75" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="74" y="54" width="16" height="44" rx="3" fill="#22d3ee" stroke="#155e75" stroke-width="3"/>
+  <rect x="160" y="124" width="44" height="16" rx="3" fill="#22d3ee" stroke="#155e75" stroke-width="3"/>
+  <path d="M236 62c0 0 18 22 18 34a18 18 0 0 1-36 0c0-12 18-34 18-34z" fill="#0284c7" stroke="#0c4a6e" stroke-width="2.5"/>
+</svg>

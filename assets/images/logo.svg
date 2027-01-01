@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" role="img" aria-label="StockKeeper logo">
+  <defs>
+    <linearGradient id="sk-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#3730a3"/>
+    </linearGradient>
+    <linearGradient id="sk-accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="10" fill="url(#sk-bg)"/>
+  <!-- Isometric box: top, left, right faces -->
+  <polygon points="20,8 31,14 20,20 9,14" fill="#ffffff"/>
+  <polygon points="9,16.5 18.8,22 18.8,32 9,26.5" fill="#c7d2fe"/>
+  <polygon points="31,16.5 21.2,22 21.2,32 31,26.5" fill="url(#sk-accent)"/>
+</svg>

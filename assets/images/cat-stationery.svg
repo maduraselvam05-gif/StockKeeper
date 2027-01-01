@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Stationery supplies">
+  <rect width="320" height="180" fill="#dbeafe"/>
+  <rect x="92" y="34" width="94" height="114" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="3"/>
+  <path d="M110 60h58M110 78h58M110 96h44M110 114h50" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+  <path d="M104 34v114" stroke="#1d4ed8" stroke-width="3"/>
+  <g transform="translate(212 42) rotate(12)">
+    <rect x="0" y="0" width="16" height="90" rx="2" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+    <polygon points="0,90 16,90 8,108" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+    <polygon points="5,101 11,101 8,108" fill="#1e293b"/>
+  </g>
+</svg>
